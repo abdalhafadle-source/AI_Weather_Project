@@ -136,7 +136,8 @@ static void applyTheme(bool light) {
 // Device tab and saved in flash ("rot"); the touch calibration does not depend on it
 static uint8_t uiRot = 0;
 static const int SW = 320, SH = 480;
-static const int TOP_H = 30, NAV_H = 52, NAV_Y = SH - NAV_H;
+static const int NAV_H = 36, FOOTER_H = 30, FOOTER_Y = SH - FOOTER_H;
+static bool touchReady = false;
 enum { SCR_STATUS, SCR_FORECAST, SCR_WASH, SCR_DEVICE, SCR_WEB, SCR_N };
 static const int TAB_W = SW / SCR_N;
 static int scr = SCR_STATUS;
@@ -271,20 +272,20 @@ static const char* routineText(char* o, size_t n, uint32_t* col) {
 }
 
 // ---------- top bar and navigation ----------
-static void drawTop() {
-  tft.fillRect(0, 0, SW, TOP_H - 1, surf = C_BG);
-  tft.drawFastHLine(0, TOP_H - 1, SW, C_LINE);
-  txt("HILLA PV", 12, 15, FB9, C_FG);
+static void drawFooter() {
+  tft.fillRect(0, FOOTER_Y, SW, FOOTER_H, surf = C_BG);
+  tft.drawFastHLine(0, FOOTER_Y, SW, C_LINE);
+  txt("HILLA PV", 12, FOOTER_Y + 15, FB9, C_FG);
   char b[32];
   struct tm t;
-  if (busy) txt("Updating...", 274, 15, F9, C_DUST, textdatum_t::middle_right);
+  if (busy) txt("Updating...", 274, FOOTER_Y + 15, F9, C_DUST, textdatum_t::middle_right);
   else {
     if (localTm(t)) {
       char tm12[12];
       fmt12(tm12, sizeof tm12, t.tm_hour, t.tm_min);
       snprintf(b, sizeof b, "%s %d %s %s", DOW[t.tm_wday], t.tm_mday, MON[t.tm_mon], tm12);
     } else snprintf(b, sizeof b, "--:--");
-    txt(b, 274, 15, F9, C_DIM, textdatum_t::middle_right, 0.9f);
+    txt(b, 274, FOOTER_Y + 15, F9, C_DIM, textdatum_t::middle_right, 0.9f);
   }
   int lit = 0;
   if (WiFi.status() == WL_CONNECTED) {
@@ -293,17 +294,17 @@ static void drawTop() {
   }
   for (int i = 0; i < 4; i++) {
     int h = 4 + i * 3;
-    tft.fillRect(284 + i * 6, 22 - h, 4, h, i < lit ? C_OK : C_TRACK);
+    tft.fillRect(284 + i * 6, FOOTER_Y + 22 - h, 4, h, i < lit ? C_OK : C_TRACK);
   }
 }
 static void drawNav() {
   static const char* names[] = {"Status", "Forecast", "Wash", "Device", "Web"};
-  tft.fillRect(0, NAV_Y, SW, NAV_H, surf = C_NAV);
-  tft.drawFastHLine(0, NAV_Y, SW, C_LINE);
+  tft.fillRect(0, 0, SW, NAV_H, surf = C_NAV);
+  tft.drawFastHLine(0, NAV_H - 1, SW, C_LINE);
   for (int i = 0; i < SCR_N; i++) {
     bool on = i == scr;
-    if (on) tft.fillRect(i * TAB_W + TAB_W / 2 - 22, NAV_Y + 1, 44, 3, C_OK);
-    txt(names[i], i * TAB_W + TAB_W / 2, NAV_Y + 27, on ? FB9 : F9, on ? C_OK : C_DIM, textdatum_t::middle_center, 0.8f);
+    if (on) tft.fillRect(i * TAB_W + TAB_W / 2 - 22, 1, 44, 3, C_OK);
+    txt(names[i], i * TAB_W + TAB_W / 2, NAV_H / 2, on ? FB9 : F9, on ? C_OK : C_DIM, textdatum_t::middle_center, 0.8f);
   }
   surf = C_BG;
 }
@@ -461,7 +462,7 @@ static void lastWashText(char* o, size_t n) {
 }
 static void drawWashRight() {
   surf = C_BG;
-  tft.fillRect(0, 188, SW, NAV_Y - 188, C_BG);
+  tft.fillRect(0, 188, SW, FOOTER_Y - 188, C_BG);
   char b[24];
   if (running) {
     card(12, 196, 296, 110);
@@ -585,8 +586,8 @@ static void drawWeb() {
 
 // ---------- drawing control ----------
 static void uiFull() {
-  tft.fillRect(0, TOP_H, SW, NAV_Y - TOP_H, C_BG);
-  drawTop();
+  tft.fillRect(0, NAV_H, SW, FOOTER_Y - NAV_H, C_BG);
+  drawFooter();
   drawNav();  // leaves surf = C_BG for the page
   switch (scr) {
     case SCR_STATUS: drawStatus(); break;
@@ -597,7 +598,7 @@ static void uiFull() {
   }
 }
 static void uiPeriodic() {  // once a second: only the small parts that change
-  drawTop();
+  drawFooter();
   if (scr == SCR_STATUS && running) drawRing();
   else if (scr == SCR_WASH) {
     if (washMsg[0] && millis() > washMsgUntil) { washMsg[0] = 0; if (!confirmOpen) drawWashRight(); }
@@ -618,41 +619,18 @@ void uiWifiScreen(bool force) {
 }
 void uiWifiDone() { uiFull(); }
 
-// ---------- calibration (touch the arrows), saved as 8 numbers in flash ----------
-static void uiCalibrate() {
-  tft.fillScreen(surf = C_BG);
-  txt("Touch the arrows to calibrate", SW / 2, SH / 2, F12, C_FG, textdatum_t::middle_center, 0.9f);
-  uint16_t p[8];
-  tft.calibrateTouch(p, (uint32_t)C_OK, (uint32_t)C_BG, 20);
-  prefs.putBytes("calp", p, sizeof p);
-  Serial.println("touch calibration saved");
-}
-
+// Use the saved calibration without sampling the damaged glass at startup.
 void uiBegin() {
   applyTheme(prefs.getBool("light", false));
   uiRot = prefs.getUChar("rot", 0) == 2 ? 2 : 0;
   tft.init();
   fontsBegin();
-  tft.setRotation(uiRot);  // portrait 320x480
-  tft.fillScreen(C_BG);
-  uiScreenMsg("Starting...", "Hold the screen now to recalibrate the touch");
-  // hold a finger on the screen for the first 3 s -> calibrate again
-  uint32_t t0 = millis();
-  int n = 0, touched = 0;
-  while (millis() - t0 < 3000) {
-    if (millis() - t0 > 400) {
-      int32_t x, y;
-      n++;
-      if (tft.getTouch(&x, &y)) touched++;
-    }
-    delay(20);
-  }
-  bool hold = n > 0 && touched * 10 >= n * 9;
+  tft.setRotation(uiRot);
   uint16_t p[8];
-  if (!hold && prefs.getBytesLength("calp") == sizeof p) {
-    prefs.getBytes("calp", p, sizeof p);
-    tft.setTouchCalibrate(p);
-  } else uiCalibrate();
+  touchReady = prefs.getBytesLength("calp") == sizeof p &&
+               prefs.getBytes("calp", p, sizeof p) == sizeof p;
+  if (touchReady) tft.setTouchCalibrate(p);
+  else Serial.println("saved touch calibration unavailable; touch disabled");
   lastRun = running;
   uiFull();
 }
@@ -717,13 +695,13 @@ void uiAfterPoll() {
 }
 void uiBusy(bool b) {
   busy = b;
-  drawTop();
+  drawFooter();
   if (!b) uiFull();
 }
 
 // ---------- touch ----------
 static void onTap(int x, int y) {
-  if (y >= NAV_Y) {
+  if (y < NAV_H) {
     int i = x / TAB_W;
     if (i > SCR_N - 1) i = SCR_N - 1;
     if (i != scr || confirmOpen) { scr = i; confirmOpen = false; uiFull(); }
@@ -756,11 +734,11 @@ void uiTick() {
   static uint32_t lastTouch = 0, lastSec = 0;
   static bool was = false;
   uint32_t ms = millis();
-  if (ms - lastTouch >= 20) {
+  if (touchReady && ms - lastTouch >= 20) {
     lastTouch = ms;
     int32_t x, y;
     bool t = tft.getTouch(&x, &y);
-    if (t && !was) onTap(x, y);
+    if (t && !was && x >= 0 && x < SW && y >= 0 && y < SH) onTap(x, y);
     was = t;
   }
   if (running != lastRun) {  // a wash started or ended: redraw the whole screen
