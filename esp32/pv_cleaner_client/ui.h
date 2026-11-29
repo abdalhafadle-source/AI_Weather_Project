@@ -748,10 +748,11 @@ void uiTick() {
     was = t;
   }
   if (AUTO_TABS && ms - tabShownAt >= TAB_INTERVAL_MS) {
+    tabShownAt = ms;
     scr = (scr + 1) % SCR_N;
     uiFull();
-    ms = tabShownAt = lastSec = millis();
-    Serial.printf("Auto tab: %d at %lu ms\n", scr, (unsigned long)tabShownAt);
+    ms = lastSec = millis();
+    Serial.printf("Auto tab: %d at %lu ms\n", scr, (unsigned long)ms);
   }
   if (running != lastRun) {  // a wash started or ended: redraw the whole screen
     lastRun = running;
