@@ -137,10 +137,13 @@ static void applyTheme(bool light) {
 static uint8_t uiRot = 0;
 static const int SW = 320, SH = 480;
 static const int NAV_H = 36, FOOTER_H = 30, FOOTER_Y = SH - FOOTER_H;
-static bool touchReady = false;
 enum { SCR_STATUS, SCR_FORECAST, SCR_WASH, SCR_DEVICE, SCR_WEB, SCR_N };
 static const int TAB_W = SW / SCR_N;
 static int scr = SCR_STATUS;
+static constexpr bool AUTO_TABS = true;  // damaged touch panel
+static bool touchReady = false;
+static const uint32_t TAB_INTERVAL_MS = 7000;
+static uint32_t tabShownAt;
 static bool confirmOpen = false, busy = false, lastRun = false;
 static char washMsg[44] = "";
 static uint32_t washMsgUntil = 0;
@@ -211,7 +214,7 @@ static void button(int x, int y, int w, int h, const char* s, bool primary, bool
     tft.fillSmoothRoundRect(x, y, w, h, 12, C_LINE);
     tft.fillSmoothRoundRect(x + 1, y + 1, w - 2, h - 2, 11, surf = C_BG);
   }
-  txt(s, x + w / 2, y + h / 2, FB12, primary ? (enabled ? C_DARK : C_DIM) : C_FG, textdatum_t::middle_center, sz);
+  txt(s, x + w / 2, y + h / 2, FB12, primary ? (enabled ? C_DARK : C_DIM) : (enabled ? C_FG : C_DIM), textdatum_t::middle_center, sz);
   surf = old;
 }
 static bool inRect(int px, int py, int x, int y, int w, int h) { return px >= x && px < x + w && py >= y && py < y + h; }
@@ -470,8 +473,9 @@ static void drawWashRight() {
     fmtMMSS(b, sizeof b, runLeftMs());
     txt(b, SW / 2, 264, FB18, C_FG, textdatum_t::middle_center);
   } else {
-    button(12, 196, 296, 72, "Wash now", true);
-    wrapTxt("Runs brush and pump for 1 minute. Daily limits still apply.", SW / 2, 290, 280, C_DIM);
+    button(12, 196, 296, 72, "Wash now", true, !AUTO_TABS);
+    wrapTxt(AUTO_TABS ? "Manual wash unavailable in auto display mode."
+                      : "Runs brush and pump for 1 minute. Daily limits still apply.", SW / 2, 290, 280, C_DIM);
   }
   surf = C_BG;
   if (washMsg[0]) wrapTxt(washMsg, SW / 2, 350, 280, C_BAD, 0.9f, 17);
@@ -567,7 +571,7 @@ static void drawDevice() {
   card(12, 42, 296, 204);
   drawDevRows(true);
   const char* lab[] = {"Change Wi-Fi", "Check now", uiLight ? "Night mode" : "Day mode", "Rotate 180"};
-  for (int i = 0; i < 4; i++) button(BX[i], BY[i], BW, BH, lab[i], false, true, 0.75f);
+  for (int i = 0; i < 4; i++) button(BX[i], BY[i], BW, BH, lab[i], false, !AUTO_TABS, 0.75f);
 }
 
 // ---------- Web screen: QR code of the live website (for the committee) ----------
@@ -619,20 +623,22 @@ void uiWifiScreen(bool force) {
 }
 void uiWifiDone() { uiFull(); }
 
-// Use the saved calibration without sampling the damaged glass at startup.
 void uiBegin() {
   applyTheme(prefs.getBool("light", false));
   uiRot = prefs.getUChar("rot", 0) == 2 ? 2 : 0;
   tft.init();
   fontsBegin();
   tft.setRotation(uiRot);
-  uint16_t p[8];
-  touchReady = prefs.getBytesLength("calp") == sizeof p &&
-               prefs.getBytes("calp", p, sizeof p) == sizeof p;
-  if (touchReady) tft.setTouchCalibrate(p);
-  else Serial.println("saved touch calibration unavailable; touch disabled");
+  if (!AUTO_TABS) {
+    uint16_t p[8];
+    touchReady = prefs.getBytesLength("calp") == sizeof p &&
+                 prefs.getBytes("calp", p, sizeof p) == sizeof p;
+    if (touchReady) tft.setTouchCalibrate(p);
+    else Serial.println("saved touch calibration unavailable; touch disabled");
+  }
   lastRun = running;
   uiFull();
+  tabShownAt = millis();
 }
 
 // ---------- data from the server ----------
@@ -734,12 +740,18 @@ void uiTick() {
   static uint32_t lastTouch = 0, lastSec = 0;
   static bool was = false;
   uint32_t ms = millis();
-  if (touchReady && ms - lastTouch >= 20) {
+  if (!AUTO_TABS && touchReady && ms - lastTouch >= 20) {
     lastTouch = ms;
     int32_t x, y;
     bool t = tft.getTouch(&x, &y);
     if (t && !was && x >= 0 && x < SW && y >= 0 && y < SH) onTap(x, y);
     was = t;
+  }
+  if (AUTO_TABS && ms - tabShownAt >= TAB_INTERVAL_MS) {
+    scr = (scr + 1) % SCR_N;
+    uiFull();
+    ms = tabShownAt = lastSec = millis();
+    Serial.printf("Auto tab: %d at %lu ms\n", scr, (unsigned long)tabShownAt);
   }
   if (running != lastRun) {  // a wash started or ended: redraw the whole screen
     lastRun = running;
