@@ -1,20 +1,20 @@
 {
-  "command_id": "2026-11-30T03:00:00+03:00",
-  "generated_at": "2026-11-30T03:05:09+03:00",
-  "valid_until": "2026-11-30T04:00:00+03:00",
+  "command_id": "2026-12-01T03:00:00+03:00",
+  "generated_at": "2026-12-01T03:05:09+03:00",
+  "valid_until": "2026-12-01T04:00:00+03:00",
   "action": "wait",
   "pump": false,
   "max_duration_min": 30,
   "reason": "model: next 6 h not safe",
-  "p_rain": 0.846,
-  "p_dust": 0.238,
+  "p_rain": 0.568,
+  "p_dust": 0.215,
   "thresholds": {
     "rain": 0.331,
     "dust": 0.422
   },
   "now": {
     "rain_mm": 0.0,
-    "pm10": 65.6,
+    "pm10": 84.5,
     "metar_rain": false,
     "metar_strong_dust": false,
     "metar_haze": false,
@@ -23,6 +23,7 @@
     "metar_available": 2
   },
   "pending": [
+    "dust",
     "rain"
   ],
   "routine": {
