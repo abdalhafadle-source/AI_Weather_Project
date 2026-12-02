@@ -720,3 +720,27 @@ command_id,action,reason,p_rain,p_dust,pm10,metar_strong,metar_haze,metar_min_vi
 2026-12-01T01:00:00+03:00,wait,waiting 3 h after event,0.406,0.29,92.2,False,False,6.0
 2026-12-01T02:00:00+03:00,wait,model: next 6 h not safe,0.4,0.253,90.4,False,False,6.0
 2026-12-01T03:00:00+03:00,wait,model: next 6 h not safe,0.568,0.215,84.5,False,False,6.0
+2026-12-01T04:00:00+03:00,wait,raining,0.631,0.198,75.0,False,False,2.99
+2026-12-01T05:00:00+03:00,wait,raining,0.609,0.186,71.4,False,False,5.0
+2026-12-01T06:00:00+03:00,wait,raining,0.581,0.187,68.8,False,False,5.0
+2026-12-01T07:00:00+03:00,wait,raining,0.497,0.204,72.2,False,False,4.01
+2026-12-01T08:00:00+03:00,wait,waiting 3 h after event,0.52,0.217,77.4,False,False,4.01
+2026-12-01T09:00:00+03:00,wait,raining,0.408,0.344,93.5,False,False,2.99
+2026-12-01T10:00:00+03:00,wait,dust in air (airport),0.394,0.399,94.1,False,True,4.01
+2026-12-01T11:00:00+03:00,wait,waiting 3 h after event,0.392,0.246,93.2,False,False,5.0
+2026-12-01T12:00:00+03:00,wait,dust in air (airport),0.423,0.302,85.5,False,True,2.99
+2026-12-01T13:00:00+03:00,wait,dust in air (airport),0.251,0.248,86.9,False,True,2.99
+2026-12-01T14:00:00+03:00,wait,dust in air (airport),0.263,0.208,91.9,False,True,4.01
+2026-12-01T15:00:00+03:00,wait,device offline,0.239,0.155,103.9,False,False,5.0
+2026-12-01T16:00:00+03:00,wait,dust in air (airport),0.295,0.161,100.2,False,True,4.51
+2026-12-01T17:00:00+03:00,wait,dust in air (airport),0.289,0.178,97.0,False,True,4.51
+2026-12-01T18:00:00+03:00,wait,model: next 6 h not safe,0.338,0.111,97.2,False,False,5.0
+2026-12-01T19:00:00+03:00,wait,device offline,0.214,0.125,96.5,False,False,5.0
+2026-12-01T20:00:00+03:00,wait,device offline,0.273,0.167,89.2,False,False,6.0
+2026-12-01T21:00:00+03:00,wait,device offline,0.292,0.258,91.4,False,False,6.0
+2026-12-01T22:00:00+03:00,wait,device offline,0.307,0.326,109.0,False,False,6.0
+2026-12-01T23:00:00+03:00,wait,device offline,0.266,0.31,106.2,False,False,6.0
+2026-12-02T00:00:00+03:00,wait,device offline,0.266,0.288,102.5,False,False,4.79
+2026-12-02T01:00:00+03:00,wait,dust in air (airport),0.402,0.521,127.6,False,True,4.01
+2026-12-02T02:00:00+03:00,wait,dust in air (airport),0.456,0.558,132.2,False,True,4.01
+2026-12-02T03:00:00+03:00,wait,device offline,0.301,0.379,115.0,False,False,4.01

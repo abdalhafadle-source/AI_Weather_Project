@@ -1,24 +1,24 @@
 {
-  "command_id": "2026-12-01T03:00:00+03:00",
-  "generated_at": "2026-12-01T03:05:09+03:00",
-  "valid_until": "2026-12-01T04:00:00+03:00",
+  "command_id": "2026-12-02T03:00:00+03:00",
+  "generated_at": "2026-12-02T03:05:05+03:00",
+  "valid_until": "2026-12-02T04:00:00+03:00",
   "action": "wait",
   "pump": false,
   "max_duration_min": 30,
-  "reason": "model: next 6 h not safe",
-  "p_rain": 0.568,
-  "p_dust": 0.215,
+  "reason": "device offline",
+  "p_rain": 0.301,
+  "p_dust": 0.379,
   "thresholds": {
     "rain": 0.331,
     "dust": 0.422
   },
   "now": {
     "rain_mm": 0.0,
-    "pm10": 84.5,
+    "pm10": 115.0,
     "metar_rain": false,
     "metar_strong_dust": false,
     "metar_haze": false,
-    "metar_min_vis_km": 6.0,
+    "metar_min_vis_km": 4.01,
     "metar_ok": true,
     "metar_available": 2
   },
